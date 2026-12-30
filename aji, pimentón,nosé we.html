@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ramo de números</title>
+<meta name="claude:search" content="Un ramo de quince tulipanes hecho de números. Se arma solo al abrir la página y después gira sobre su eje mientras caen pétalos; al tocar la pantalla se vuelve a armar. Arte ASCII animado en 3D sobre fondo negro.">
+<style>
+:root{color-scheme:dark;--bg:#000;--txt:#8d8a96;--hi:#f4eff6}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+#hud{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--txt);text-align:center;pointer-events:none;white-space:pre}
+#hud b{color:var(--hi)}
+#msg{position:fixed;left:0;right:0;top:0;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 0;font:700 clamp(22px,7vw,40px)/1.35 ui-monospace,Menlo,Consolas,monospace;color:#fad042;text-align:center;text-wrap:balance;text-shadow:0 0 18px rgba(250,208,66,.45);pointer-events:none;opacity:0;transition:opacity 1.2s}
+#msg.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ramo de tulipanes formado por números"></canvas>
+<div id="msg">próximo 500/500 de cogollito</div>
+<div id="hud"></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),hud=document.getElementById('hud'),msg=document.getElementById('msg');
+const TAU=Math.PI*2,R=Math.random,GA=2.39996,TIE=-.38;
+/* papel, papel azulado, amarillo, blanco, rosa, naranja, morado, tallo, hoja, lazo */
+const COL=[[220,212,218],[165,186,218],[250,205,66],[246,242,234],[242,128,164],[250,138,72],[174,122,226],[72,140,76],[112,178,92],[255,142,184]];
+const P=[];
+/* punto: posición, normal, color, retraso de entrada, brillo y origen disperso */
+function add(x,y,z,nx,ny,nz,c,d,b=1){
+  const m=Math.hypot(nx,ny,nz)||1,a=R()*TAU,r=1+R()*1.3;
+  P.push({x,y,z,nx:nx/m,ny:ny/m,nz:nz/m,c,d,b,sx:Math.cos(a)*r,sy:R()*3.2-1.6,sz:Math.sin(a)*r});
+}
+/* 15 tulipanes en cúpula, con sus tallos */
+for(let i=0;i<15;i++){
+  const r=.62*Math.sqrt((i+.5)/15),a=i*GA,x=r*Math.cos(a),z=r*Math.sin(a),y=.66-.72*r*r+(R()-.5)*.08;
+  let ax=x*.8,ay=1,az=z*.8;const m=Math.hypot(ax,ay,az);ax/=m;ay/=m;az/=m;
+  const m2=Math.hypot(ax,ay),ux=ay/m2,uy=-ax/m2;
+  const vx=-az*uy,vy=az*ux,vz=ax*uy-ay*ux;
+  const c=2+i%5,giro=R()*TAU,d=2.3+i*.15;
+  for(let k=0;k<620;k++){
+    const t=(k+.5)/620,f=k*GA;
+    const punta=.8+.26*Math.pow(Math.abs(Math.cos(1.5*f)),3);
+    const rad=.14*Math.pow(Math.sin(Math.PI*(.04+.74*t)),.6)*(1+.07*Math.cos(3*f)*t);
+    const h=t*.31*punta,cf=Math.cos(f+giro),sf=Math.sin(f+giro);
+    const rx=ux*cf+vx*sf,ry=uy*cf+vy*sf,rz=vz*sf,n=t-.6;
+    const borde=Math.abs(Math.cos(1.5*f))<.16?.62:1;
+    add(x+ax*h+rx*rad,y+ay*h+ry*rad,z+az*h+rz*rad,rx+ax*n,ry+ay*n,rz+az*n,c,d+t*.4,(.7+.45*t)*borde);
+  }
+  for(let k=0;k<150;k++){
+    const s=k/150,q=1-s,w=q*q+.5*q*s+.08*s*s,f=R()*TAU;
+    add(x*w+Math.cos(f)*.015,q*q*y+s*s*TIE,z*w+Math.sin(f)*.015,Math.cos(f),0,Math.sin(f),7,q*1.1);
+  }
+  const ex=x*.3,ez=z*.3,ey=-.82-R()*.18;
+  for(let k=0;k<70;k++){
+    const s=k/70,f=R()*TAU;
+    add(x*.08+(ex-x*.08)*s+Math.cos(f)*.015,TIE+(ey-TIE)*s,z*.08+(ez-z*.08)*s+Math.sin(f)*.015,Math.cos(f),0,Math.sin(f),7,R()*.5);
+  }
+}
+/* papel de envolver: más bajo al frente, más alto atrás */
+for(let k=0;k<6500;k++){
+  const v=Math.sqrt((k+.5)/6500),a=k*GA%TAU;
+  const top=.3-.2*Math.cos(a)+.08*Math.abs(Math.sin(4*a));
+  const r=.11+.62*Math.pow(v,.9);
+  const doblez=(a+v*2.2)%TAU<2.3;
+  add(Math.sin(a)*r,TIE+(top-TIE)*v,Math.cos(a)*r,Math.sin(a),-.6,Math.cos(a),doblez?1:0,1.1+v*1.2+R()*.2,v>.955?1.15:.55+.25*v);
+}
+/* hojas */
+for(let i=0;i<6;i++){
+  const a=i/6*TAU+.5,dx=Math.sin(a),dz=Math.cos(a);
+  for(let k=0;k<280;k++){
+    const u=R(),w=(R()-.5)*.16*Math.sin(Math.PI*u),r=.25+.68*u;
+    add(dx*r+dz*w,-.05+.58*u-.26*u*u*u,dz*r-dx*w,-dx*.3,1,-dz*.3,8,1+u*.7,Math.abs(w)<.008?1.3:.9);
+  }
+}
+/* lazo: cinta, dos orejas, colas y nudo */
+for(let k=0;k<600;k++){
+  const a=k*GA;
+  add(Math.sin(a)*.142,TIE+(R()-.5)*.09,Math.cos(a)*.142,Math.sin(a),0,Math.cos(a),9,4.7+R()*.3);
+}
+for(const s of [-1,1]){
+  for(let k=0;k<340;k++){
+    const t=R()*TAU,w=1+(R()-.5)*.4,c=Math.cos(t);
+    add(s*(.16+.14*c*w),TIE+.02+.075*Math.sin(t)*w+.05*c,.17+R()*.02,0,Math.sin(t)*.4,1,9,4.9+R()*.3);
+  }
+  for(let k=0;k<200;k++){
+    const u=R(),w=(R()-.5)*.07;
+    add(s*(.02+.18*u)+w,TIE-.38*u,.16+.06*u,0,0,1,9,5.1+u*.3);
+  }
+}
+for(let k=0;k<120;k++){
+  const t=R()*TAU,r=Math.sqrt(R())*.05;
+  add(Math.cos(t)*r,TIE+Math.sin(t)*r,.2,Math.cos(t)*r*9,Math.sin(t)*r*9,1,9,5.3,1.15);
+}
+/* pétalos que caen */
+const F=Array.from({length:24},()=>({x:R()*2.4-1.2,y:R()*3.2-1.5,z:R()-.5,v:.1+R()*.14,p:R()*TAU,c:R()<.7?4:9}));
+
+const L=6,ARMADO=6.3;
+let W,H,S,cell,cols,rows,atlas,zb,sb,seed;
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);
+  S=Math.min(W/1.95,H/2.7);
+  cell=Math.max(Math.round(S*.028),Math.round(4*d));
+  atlas=document.createElement('canvas');atlas.width=cell*10;atlas.height=cell*L*COL.length;
+  const a=atlas.getContext('2d');
+  a.textAlign='center';a.textBaseline='middle';
+  a.font=`700 ${cell*1.12}px ui-monospace,Menlo,Consolas,monospace`;
+  COL.forEach((c,i)=>{
+    for(let s=0;s<L;s++){
+      const k=s/(L-1),y=(i*L+s)*cell,tono=m=>`rgb(${c.map(v=>Math.min(255,v*m|0))})`;
+      for(let n=0;n<10;n++){
+        a.fillStyle=tono(.06+.26*k);a.fillRect(n*cell,y,cell,cell);
+        a.fillStyle=tono(.5+.72*k);a.fillText(n,n*cell+cell/2,y+cell*.56);
+      }
+    }
+  });
+  cols=Math.ceil(W/cell);rows=Math.ceil(H/cell);
+  zb=new Float32Array(cols*rows);sb=new Int16Array(cols*rows);
+  seed=Uint16Array.from({length:cols*rows},()=>R()*65535);
+}
+/* proyección a la rejilla: en cada casilla gana el punto más cercano */
+function plot(x,y,z,s){
+  const p=4/(4-z),i=Math.floor((W/2+x*S*p)/cell),j=Math.floor((H*.52-y*S*p)/cell);
+  if(i<0||j<0||i>=cols||j>=rows)return;
+  const o=j*cols+i;
+  if(z>zb[o]){zb[o]=z;sb[o]=s;}
+}
+let t0=performance.now(),antes=t0,frame=0;
+const CT=Math.cos(.22),ST=Math.sin(.22);
+function draw(ahora){
+  const T=Math.max(0,(ahora-t0)/1000),dt=Math.min((ahora-antes)/1000,.05);antes=ahora;
+  const e0=Math.max(0,T-ARMADO),th=.7*(e0<1?e0*e0/2:e0-.5);
+  const cs=Math.cos(th),sn=Math.sin(th);
+  zb.fill(-99);sb.fill(-1);
+  for(const q of P){
+    const k=(T-q.d)/1.2;
+    if(k<=0)continue;
+    let x=q.x,y=q.y,z=q.z;
+    if(k<1){
+      const e=1-(1-k)**3,w=(1-e)*3,cw=Math.cos(w),sw=Math.sin(w);
+      const mx=q.sx+(x-q.sx)*e,mz=q.sz+(z-q.sz)*e;
+      y=q.sy+(y-q.sy)*e;x=mx*cw+mz*sw;z=mz*cw-mx*sw;
+    }
+    const X=x*cs+z*sn,Z=z*cs-x*sn;
+    let luz=-.45*(q.nx*cs+q.nz*sn)+.6*q.ny+.66*(q.nz*cs-q.nx*sn),b=q.b;
+    if(q.nz*cs-q.nx*sn<0){luz=-luz;b*=.68;}
+    const s=Math.max(0,Math.min(L-1,Math.round((.42+.58*Math.max(0,luz))*b*(L-1))));
+    plot(X,y*CT-Z*ST,y*ST+Z*CT,q.c*L+s);
+  }
+  if(T>ARMADO-1)for(const f of F){
+    f.y-=f.v*dt;if(f.y<-1.6)f.y=1.8;
+    const x=f.x+Math.sin(T+f.p)*.1,c=Math.cos(T*2+f.p)*.03,s=Math.sin(T*2+f.p)*.03;
+    for(let n=-1;n<=1;n++){
+      plot(x+c*n,f.y+s*n,f.z,f.c*L+4);
+      plot(x+c*n-s,f.y+s*n+c,f.z,f.c*L+3);
+    }
+  }
+  g.clearRect(0,0,W,H);
+  const tic=T*3|0;let total=0;
+  for(let o=0;o<sb.length;o++){
+    const s=sb[o];if(s<0)continue;
+    const h=seed[o],n=(h+(h&7?0:tic))%10;
+    g.drawImage(atlas,n*cell,s*cell,cell,cell,(o%cols)*cell,Math.floor(o/cols)*cell,cell,cell);
+    total++;
+  }
+  if(frame++%8===0){
+    const pc=Math.floor(Math.min(100,T/ARMADO*100));
+    msg.classList.toggle('on',pc>=100);
+    hud.innerHTML=pc<100?`armando el ramo <b>${pc}%</b>`:`tulipanes <b>15/15</b>   números <b>${total.toLocaleString('es')}</b>`;
+  }
+  requestAnimationFrame(draw);
+}
+addEventListener('resize',resize);
+cv.addEventListener('click',()=>{t0=performance.now();});
+resize();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
